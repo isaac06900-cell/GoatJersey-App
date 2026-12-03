@@ -1,7 +1,7 @@
 import { colors } from '@/shared/constants/theme';
 import { Tabs } from 'expo-router';
 
-// Pestañas con sesión iniciada. "Explorar" se agrega en la semana 4.
+// Pestañas con sesión iniciada: Inicio, Mi colección y Explorar.
 export default function TabsLayout() {
   return (
     <Tabs
@@ -14,6 +14,7 @@ export default function TabsLayout() {
     >
       <Tabs.Screen name="index" options={{ title: 'Inicio' }} />
       <Tabs.Screen name="coleccion" options={{ title: 'Mi colección' }} />
+      <Tabs.Screen name="explorar" options={{ title: 'Explorar' }} />
     </Tabs>
   );
 }
