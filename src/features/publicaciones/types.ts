@@ -24,6 +24,8 @@ export interface PublicacionDto {
   descripcion: string | null;
   estatus: 'Activa' | 'Retirada' | string;
   fechaPublicacion: string;
+  /** La API lo calcula: true si soy el dueño o Admin y la publicación sigue activa. */
+  puedeRetirar: boolean;
   jersey: JerseyDto;
   vendedor: VendedorDto;
 }
