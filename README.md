@@ -21,7 +21,10 @@ Este repositorio es el **frontend**. El backend está en [GoatJersey-API](https:
 - [x] Inicio: resumen de la colección (total de jerseys, publicados y valor estimado)
 - [x] Mi colección: listar, agregar, editar y eliminar jerseys
 - [x] Publicar un jersey (venta, intercambio o ambos) y retirar la publicación
-- [ ] Explorar las publicaciones de otros usuarios con filtros y ver su detalle (semana 4)
+- [x] Explorar las publicaciones de otros usuarios con filtros (equipo, temporada, talla, tipo y versión)
+- [x] Detalle de la publicación con los datos del jersey y del vendedor
+- [x] Retirar una publicación desde el detalle (el dueño o un usuario Admin)
+- [x] Diseño e interfaz final: logo, iconos en las pestañas y componentes compartidos (semana 5)
 
 ## Pantallas
 
@@ -31,11 +34,13 @@ Este repositorio es el **frontend**. El backend está en [GoatJersey-API](https:
 | Registro | `/register` | No |
 | Inicio (resumen) | `/` (pestaña Inicio) | Sí |
 | Mi colección | `/coleccion` (pestaña Mi colección) | Sí |
+| Explorar (publicaciones con filtros) | `/explorar` (pestaña Explorar) | Sí |
 | Formulario de jersey (alta y edición) | `/jersey/nuevo`, `/jersey/[id]` | Sí |
+| Detalle de publicación | `/publicacion/[id]` | Sí |
 
 ## Tecnologías
 
-Expo SDK 58 · Expo Router · React Native · TypeScript · Axios · expo-secure-store
+Expo SDK 58 · Expo Router · React Native · TypeScript · Axios · expo-secure-store · @expo/vector-icons
 
 ## Estructura
 
@@ -43,14 +48,22 @@ Expo SDK 58 · Expo Router · React Native · TypeScript · Axios · expo-secure
 src/
 ├── app/                  # Rutas (Expo Router)
 │   ├── (auth)/           # Sin sesión: login y register
-│   ├── (tabs)/           # Con sesión: pestañas Inicio y Mi colección
-│   └── jersey/           # nuevo.tsx y [id].tsx (formulario de jersey)
+│   ├── (tabs)/           # Con sesión: pestañas Inicio, Mi colección y Explorar
+│   ├── jersey/           # nuevo.tsx y [id].tsx (formulario de jersey)
+│   └── publicacion/      # [id].tsx (detalle de publicación)
 ├── features/
 │   ├── auth/             # Sesión: pantallas, contexto, servicios, API y almacenamiento
 │   ├── jerseys/          # Colección: pantallas, componentes, servicios y API
-│   └── publicaciones/    # Servicios y API de publicaciones
-└── shared/               # Cliente HTTP (Axios), manejo de errores, componentes y tema
+│   └── publicaciones/    # Explorar, filtros, detalle, servicios y API de publicaciones
+└── shared/
+    ├── api/              # Cliente HTTP (Axios) y manejo de errores
+    ├── assets/           # Logo de la app
+    ├── constants/        # Configuración y tema (colores, espacios)
+    ├── ui/               # Componentes compartidos (botones, campos, Badge, EmptyState, etc.)
+    └── utils/            # Formato de precios y fechas
 ```
+
+Cada pantalla sigue la misma cadena: **pantalla → servicio → API (`*Api.ts`) → cliente Axios**.
 
 ## Cómo correrlo
 
