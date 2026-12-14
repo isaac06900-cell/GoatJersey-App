@@ -8,10 +8,10 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 import {
-  actualizarJersey,
-  agregarJersey,
-  obtenerJersey,
-  validarFormulario,
+    actualizarJersey,
+    agregarJersey,
+    obtenerJersey,
+    validarFormulario,
 } from '../services/jerseyService';
 import { ESTADOS, JerseyRequest, TALLAS, TIPOS_JERSEY, VERSIONES } from '../types';
 
@@ -120,13 +120,16 @@ const JerseyFormPage = ({ id }: JerseyFormPageProps) => {
         placeholder="Ej. 1500"
       />
       <AuthTextField
-        label="URL de la foto (opcional)"
+        label="Enlace de la foto (opcional)"
         value={fotoUrl}
         onChangeText={setFotoUrl}
         autoCapitalize="none"
         keyboardType="url"
         placeholder="https://..."
       />
+      <Text style={styles.ayuda}>
+        Pega el enlace directo de una imagen (que termine en .jpg, .png o .webp). Si falla, se mostrarán las iniciales.
+      </Text>
 
       <PrimaryButton label={editando ? 'Guardar cambios' : 'Guardar jersey'} onPress={handleGuardar} loading={guardando} />
       <PrimaryButton label="Cancelar" variant="secondary" onPress={() => router.back()} disabled={guardando} />
@@ -135,6 +138,7 @@ const JerseyFormPage = ({ id }: JerseyFormPageProps) => {
 };
 
 const styles = StyleSheet.create({
+  ayuda: { fontSize: 12, color: colors.textSecondary, marginTop: -spacing.sm, marginBottom: spacing.lg },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.xl, paddingTop: spacing.xxl * 2, paddingBottom: spacing.xxl * 2 },
   title: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: spacing.lg },

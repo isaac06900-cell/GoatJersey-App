@@ -5,9 +5,13 @@ import ErrorBanner from '@/shared/ui/ErrorBanner';
 import PrimaryButton from '@/shared/ui/PrimaryButton';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { calcularResumen, obtenerColeccion } from '../services/jerseyService';
 import { ResumenColeccion } from '../types';
+
+// Nombre para el saludo: el del token o, si no viene, la parte del correo antes del @.
+const nombreDe = (user: { nombre?: string; email: string } | null) =>
+  user?.nombre?.trim() || user?.email?.split('@')[0] || '';
 
 /** Pantalla de inicio: saludo y resumen de la colección (RF-03). */
 const InicioPage = () => {
@@ -38,7 +42,8 @@ const InicioPage = () => {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text style={styles.title}>Hola, {user?.email}</Text>
+      <Image source={require('../../../shared/assets/logo.png')} style={styles.logo} />
+      <Text style={styles.title}>Hola, {nombreDe(user)}</Text>
       <Text style={styles.subtitle}>Rol: {user?.role || 'N/D'}</Text>
 
       {error ? <ErrorBanner message={error.message} details={error.errors} /> : null}
@@ -68,6 +73,7 @@ const Dato = ({ titulo, valor }: { titulo: string; valor: string }) => (
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.xxl, paddingTop: spacing.xxl * 2 },
+  logo: { width: 140, height: 140, borderRadius: 28, alignSelf: 'center', marginBottom: spacing.lg },
   title: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: spacing.xs },
   subtitle: { fontSize: 16, color: colors.textSecondary, marginBottom: spacing.xl },
   cards: { gap: spacing.md, marginBottom: spacing.lg },

@@ -1,20 +1,31 @@
 import { ApiError, toApiError } from '@/shared/api/ApiError';
-import { colors, spacing } from '@/shared/constants/theme';
+import { colors, radius, spacing } from '@/shared/constants/theme';
+import EmptyState from '@/shared/ui/EmptyState';
 import ErrorBanner from '@/shared/ui/ErrorBanner';
 import PrimaryButton from '@/shared/ui/PrimaryButton';
+import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import FiltrosPanel, { FILTROS_VACIOS, FiltrosForm } from '../components/FiltrosPanel';
 import PublicacionCard from '../components/PublicacionCard';
 import { explorar } from '../services/publicacionService';
 import { PublicacionDto } from '../types';
+
+const ETIQUETAS: Record<keyof FiltrosForm, string> = {
+  equipo: 'Equipo',
+  temporada: 'Temporada',
+  talla: 'Talla',
+  tipo: 'Oferta',
+  version: 'Versión',
+};
 
 /** Explorar: publicaciones activas de otros usuarios con filtros (RF-06). */
 const ExplorarPage = () => {
   const router = useRouter();
   const [publicaciones, setPublicaciones] = useState<PublicacionDto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refrescando, setRefrescando] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [mostrarFiltros, setMostrarFiltros] = useState(false);
   const [borrador, setBorrador] = useState<FiltrosForm>(FILTROS_VACIOS); // lo que se escribe
@@ -39,6 +50,19 @@ const ExplorarPage = () => {
     }, [cargar, aplicados]),
   );
 
+  // Jalar hacia abajo para refrescar (sin ocultar la lista).
+  const refrescar = async () => {
+    setRefrescando(true);
+    try {
+      setPublicaciones(await explorar(aplicados));
+      setError(null);
+    } catch (e) {
+      setError(toApiError(e));
+    } finally {
+      setRefrescando(false);
+    }
+  };
+
   const buscar = () => setAplicados({ ...borrador });
 
   const limpiar = () => {
@@ -46,25 +70,46 @@ const ExplorarPage = () => {
     setAplicados(FILTROS_VACIOS);
   };
 
-  const hayFiltros = Object.values(aplicados).some((v) => v.trim() !== '');
+  // Quita un solo filtro desde su etiqueta.
+  const quitar = (campo: keyof FiltrosForm) => {
+    setBorrador((v) => ({ ...v, [campo]: '' }));
+    setAplicados((v) => ({ ...v, [campo]: '' }));
+  };
+
+  const activos = (Object.keys(aplicados) as (keyof FiltrosForm)[]).filter((k) => aplicados[k].trim() !== '');
+  const hayFiltros = activos.length > 0;
 
   const encabezado = (
     <View>
       <Text style={styles.title}>Explorar</Text>
       <PrimaryButton
-        label={mostrarFiltros ? 'Ocultar filtros' : hayFiltros ? 'Filtros (activos)' : 'Filtros'}
+        label={mostrarFiltros ? 'Ocultar filtros' : hayFiltros ? `Filtros (${activos.length})` : 'Filtros'}
         variant="secondary"
         onPress={() => setMostrarFiltros((v) => !v)}
       />
       {mostrarFiltros ? (
         <FiltrosPanel valores={borrador} onChange={setBorrador} onBuscar={buscar} onLimpiar={limpiar} />
       ) : null}
+
+      {hayFiltros ? (
+        <View style={styles.chips}>
+          {activos.map((campo) => (
+            <Pressable key={campo} onPress={() => quitar(campo)} style={styles.chip}>
+              <Text style={styles.chipTexto}>
+                {ETIQUETAS[campo]}: {aplicados[campo]}
+              </Text>
+              <Ionicons name="close-circle" size={16} color={colors.textOnPrimary} />
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
       {error ? (
         <View style={{ marginTop: spacing.lg }}>
           <ErrorBanner message={error.message} details={error.errors} />
         </View>
       ) : null}
-      {loading ? (
+      {loading && !refrescando ? (
         <ActivityIndicator color={colors.primary} style={{ marginTop: spacing.xl }} />
       ) : (
         <Text style={styles.contador}>
@@ -77,16 +122,23 @@ const ExplorarPage = () => {
   return (
     <View style={styles.screen}>
       <FlatList
-        data={loading ? [] : publicaciones}
+        data={loading && !refrescando ? [] : publicaciones}
         keyExtractor={(p) => String(p.idPublicacion)}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: spacing.xxl }}
+        refreshControl={<RefreshControl refreshing={refrescando} onRefresh={refrescar} tintColor={colors.primary} />}
         ListHeaderComponent={encabezado}
         ListEmptyComponent={
           loading ? undefined : (
-            <Text style={styles.empty}>
-              {hayFiltros ? 'No hay publicaciones con esos filtros.' : 'Todavía no hay publicaciones de otros usuarios.'}
-            </Text>
+            <EmptyState
+              icon={hayFiltros ? 'search-outline' : 'shirt-outline'}
+              title={hayFiltros ? 'Sin resultados' : 'Todavía no hay publicaciones'}
+              message={
+                hayFiltros
+                  ? 'No hay publicaciones con esos filtros. Prueba quitando alguno.'
+                  : 'Cuando otros usuarios publiquen jerseys, aparecerán aquí.'
+              }
+            />
           )
         }
         renderItem={({ item }) => (
@@ -102,9 +154,19 @@ const ExplorarPage = () => {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, paddingHorizontal: spacing.xl, paddingTop: spacing.xxl * 2 },
-  title: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: spacing.md },
+  title: { fontSize: 28, fontWeight: '800', color: colors.text, marginBottom: spacing.md },
   contador: { fontSize: 14, color: colors.textSecondary, marginVertical: spacing.md },
-  empty: { textAlign: 'center', color: colors.textSecondary, marginTop: spacing.xl },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: colors.primary,
+    borderRadius: radius.md,
+    paddingVertical: 6,
+    paddingHorizontal: spacing.md,
+  },
+  chipTexto: { color: colors.textOnPrimary, fontSize: 13, fontWeight: '600' },
 });
 
 export default ExplorarPage;

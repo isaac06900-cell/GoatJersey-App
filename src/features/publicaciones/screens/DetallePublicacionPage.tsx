@@ -1,17 +1,24 @@
 import { useAuth } from '@/features/auth/context/AuthContext';
 import { ApiError, toApiError } from '@/shared/api/ApiError';
 import { colors, radius, spacing } from '@/shared/constants/theme';
+import Badge, { BadgeTone } from '@/shared/ui/Badge';
+import DangerButton from '@/shared/ui/DangerButton';
 import ErrorBanner from '@/shared/ui/ErrorBanner';
+import FotoCompleta from '@/shared/ui/FotoCompleta';
+import JerseyAvatar from '@/shared/ui/JerseyAvatar';
 import PrimaryButton from '@/shared/ui/PrimaryButton';
+import { formatoFecha, formatoPrecio, textoPrecio } from '@/shared/utils/formato';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { detalle, retirar, textoPrecio } from '../services/publicacionService';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { detalle, retirar } from '../services/publicacionService';
 import { PublicacionDto } from '../types';
 
 interface DetallePublicacionPageProps {
   id: number;
 }
+
+const TONO_OFERTA: Record<string, BadgeTone> = { Venta: 'success', Intercambio: 'info', Ambos: 'accent' };
 
 /** Detalle de una publicación: datos del jersey y del vendedor (RF-07) y retiro (RF-08). */
 const DetallePublicacionPage = ({ id }: DetallePublicacionPageProps) => {
@@ -21,6 +28,7 @@ const DetallePublicacionPage = ({ id }: DetallePublicacionPageProps) => {
   const [cargando, setCargando] = useState(true);
   const [retirando, setRetirando] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
+  const [verFoto, setVerFoto] = useState(false);
 
   useEffect(() => {
     detalle(id)
@@ -70,17 +78,26 @@ const DetallePublicacionPage = ({ id }: DetallePublicacionPageProps) => {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <Pressable onPress={() => jersey.fotoUrl && setVerFoto(true)} disabled={!jersey.fotoUrl}>
+        <JerseyAvatar equipo={jersey.equipo} fotoUrl={jersey.fotoUrl} size={180} ancho />
+      </Pressable>
+      {jersey.fotoUrl ? (
+        <FotoCompleta visible={verFoto} uri={jersey.fotoUrl} onClose={() => setVerFoto(false)} />
+      ) : null}
+
       <Text style={styles.title}>
         {jersey.equipo} {jersey.temporada}
       </Text>
-      {publicacion.estatus !== 'Activa' ? <Text style={styles.retirada}>Publicación {publicacion.estatus}</Text> : null}
-
-      {error ? <ErrorBanner message={error.message} details={error.errors} /> : null}
-
-      {jersey.fotoUrl ? <Image source={{ uri: jersey.fotoUrl }} style={styles.photo} /> : null}
+      <View style={styles.badges}>
+        <Badge label={publicacion.tipo} tone={TONO_OFERTA[publicacion.tipo] ?? 'neutral'} />
+        <Badge label={jersey.version} />
+        <Badge label={jersey.estado} />
+        {publicacion.estatus !== 'Activa' ? <Badge label={publicacion.estatus} tone="danger" /> : null}
+      </View>
 
       <Text style={styles.precio}>{textoPrecio(publicacion.tipo, publicacion.precio)}</Text>
-      <Text style={styles.oferta}>Oferta: {publicacion.tipo}</Text>
+
+      {error ? <ErrorBanner message={error.message} details={error.errors} /> : null}
 
       <View style={styles.bloque}>
         <Text style={styles.bloqueTitulo}>Jersey</Text>
@@ -89,7 +106,7 @@ const DetallePublicacionPage = ({ id }: DetallePublicacionPageProps) => {
         <Fila etiqueta="Versión" valor={jersey.version} />
         <Fila etiqueta="Estado" valor={jersey.estado} />
         {jersey.valorEstimado != null ? (
-          <Fila etiqueta="Valor estimado" valor={`$${jersey.valorEstimado.toFixed(2)}`} />
+          <Fila etiqueta="Valor estimado" valor={formatoPrecio(jersey.valorEstimado)} />
         ) : null}
       </View>
 
@@ -104,11 +121,15 @@ const DetallePublicacionPage = ({ id }: DetallePublicacionPageProps) => {
         <Text style={styles.bloqueTitulo}>Vendedor</Text>
         <Fila etiqueta="Nombre" valor={vendedor.nombre} />
         <Fila etiqueta="Correo" valor={vendedor.correo} />
-        <Fila etiqueta="Publicado" valor={new Date(publicacion.fechaPublicacion).toLocaleDateString('es-MX')} />
+        <Fila etiqueta="Publicado" valor={formatoFecha(publicacion.fechaPublicacion)} />
       </View>
 
+      {publicacion.puedeRetirar && esModeracion ? (
+        <Text style={styles.aviso}>Estás viendo esta publicación como administrador.</Text>
+      ) : null}
+
       {publicacion.puedeRetirar ? (
-        <PrimaryButton
+        <DangerButton
           label={esModeracion ? 'Retirar publicación (moderación)' : 'Retirar publicación'}
           onPress={confirmarRetiro}
           loading={retirando}
@@ -129,11 +150,9 @@ const Fila = ({ etiqueta, valor }: { etiqueta: string; valor: string }) => (
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, padding: spacing.xl, paddingTop: spacing.xxl * 2 },
   content: { paddingBottom: spacing.xxl * 2 },
-  title: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
-  retirada: { color: colors.textSecondary, fontWeight: '600', marginBottom: spacing.sm },
-  photo: { width: '100%', height: 220, borderRadius: radius.lg, backgroundColor: colors.border, marginBottom: spacing.md },
-  precio: { fontSize: 24, fontWeight: '700', color: colors.primary },
-  oferta: { fontSize: 14, color: colors.textSecondary, marginBottom: spacing.lg },
+  title: { fontSize: 24, fontWeight: '800', color: colors.text, marginTop: spacing.lg },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.sm },
+  precio: { fontSize: 28, fontWeight: '800', color: colors.primary, marginTop: spacing.md, marginBottom: spacing.lg },
   bloque: {
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
@@ -144,9 +163,10 @@ const styles = StyleSheet.create({
   },
   bloqueTitulo: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
   texto: { fontSize: 14, color: colors.text },
-  fila: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 2 },
+  fila: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 3 },
   etiqueta: { fontSize: 14, color: colors.textSecondary },
   valor: { fontSize: 14, color: colors.text, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  aviso: { fontSize: 13, color: colors.textSecondary, textAlign: 'center', marginVertical: spacing.sm },
 });
 
 export default DetallePublicacionPage;
