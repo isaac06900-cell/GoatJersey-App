@@ -2,7 +2,7 @@
 
 App móvil de un **marketplace y colección de jerseys de fútbol**. Cada coleccionista registra sus jerseys (equipo, temporada, tipo, talla, estado, versión, valor estimado y foto) y los publica para vender o intercambiar.
 
-Proyecto final · **Equipo Goat** · Grupo J-301 · Programación de Dispositivos Móviles · Universidad Autónoma de Occidente (UAdeO), Unidad Regional Culiacán.
+Proyecto final · **Equipo Goat** · Grupo J-305 · Programación de Dispositivos Móviles · Universidad Autónoma de Occidente (UAdeO), Unidad Regional Culiacán.
 
 Este repositorio es el **frontend**. El backend está en [GoatJersey-API](https://github.com/isaac06900-cell/GoatJersey-API).
 
