@@ -7,6 +7,8 @@ import { API_AUTH_LOGIN, API_AUTH_REGISTER } from './endpoints';
 // con la URL larga o simplemente como "role"; se aceptan las dos.
 const ROLE_CLAIM = 'http://schemas.microsoft.com/ws/2008/06/identity/claims/role';
 
+const NAME_CLAIM = 'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name';
+
 function decodeJwt(token: string): Record<string, any> {
   const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
   const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
@@ -26,6 +28,7 @@ export async function login(payload: LoginRequest): Promise<LoginResponseDto> {
         id: Number(claims.sub),
         email: claims.email ?? payload.correo,
         role: claims[ROLE_CLAIM] ?? claims.role ?? '',
+        nombre: claims.nombre ?? claims.name ?? claims.unique_name ?? claims[NAME_CLAIM] ?? undefined,
       },
     };
   } catch (error) {

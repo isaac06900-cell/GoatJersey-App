@@ -4,6 +4,7 @@ export interface UserDto {
   id: number;
   email: string;
   role: string;
+  nombre?: string;
 }
 
 /* Modelos de entrada hacia el backend (POST /api/auth/login y /api/auth/registro) */
