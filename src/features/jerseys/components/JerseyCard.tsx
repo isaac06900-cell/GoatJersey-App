@@ -1,5 +1,8 @@
 import { colors, radius, spacing } from '@/shared/constants/theme';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import Badge from '@/shared/ui/Badge';
+import JerseyAvatar from '@/shared/ui/JerseyAvatar';
+import { formatoPrecio } from '@/shared/utils/formato';
+import { StyleSheet, Text, View } from 'react-native';
 import { JerseyDto } from '../types';
 
 interface JerseyCardProps {
@@ -13,24 +16,25 @@ const JerseyCard = ({ jersey, children }: JerseyCardProps) => {
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        {jersey.fotoUrl ? <Image source={{ uri: jersey.fotoUrl }} style={styles.photo} /> : null}
+        <JerseyAvatar equipo={jersey.equipo} fotoUrl={jersey.fotoUrl} size={72} />
         <View style={styles.info}>
-          <Text style={styles.title}>{jersey.equipo}</Text>
+          <Text style={styles.title} numberOfLines={1}>
+            {jersey.equipo}
+          </Text>
           <Text style={styles.text}>
             {jersey.temporada} · {jersey.tipo} · Talla {jersey.talla}
           </Text>
-          <Text style={styles.text}>
-            {jersey.version} · {jersey.estado}
-          </Text>
+          <View style={styles.badges}>
+            <Badge label={publicado ? 'Publicado' : 'En colección'} tone={publicado ? 'success' : 'neutral'} />
+            <Badge label={jersey.version} />
+            <Badge label={jersey.estado} />
+          </View>
           {jersey.valorEstimado != null ? (
-            <Text style={styles.text}>Valor estimado: ${jersey.valorEstimado.toFixed(2)}</Text>
+            <Text style={styles.valor}>Valor estimado: {formatoPrecio(jersey.valorEstimado)}</Text>
           ) : null}
         </View>
       </View>
-      <Text style={[styles.badge, publicado ? styles.badgePublicado : styles.badgeColeccion]}>
-        {publicado ? 'Publicado' : 'En colección'}
-      </Text>
-      {children}
+      {children ? <View style={styles.acciones}>{children}</View> : null}
     </View>
   );
 };
@@ -43,24 +47,19 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.lg,
     marginBottom: spacing.md,
+    shadowColor: '#000',
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
   },
   header: { flexDirection: 'row', gap: spacing.md },
-  photo: { width: 72, height: 72, borderRadius: radius.md, backgroundColor: colors.border },
   info: { flex: 1 },
   title: { fontSize: 18, fontWeight: '700', color: colors.text, marginBottom: spacing.xs },
   text: { fontSize: 14, color: colors.textSecondary },
-  badge: {
-    alignSelf: 'flex-start',
-    marginTop: spacing.sm,
-    paddingVertical: 2,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radius.sm,
-    fontSize: 12,
-    fontWeight: '600',
-    overflow: 'hidden',
-  },
-  badgePublicado: { backgroundColor: colors.primary, color: colors.textOnPrimary },
-  badgeColeccion: { backgroundColor: colors.border, color: colors.text },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: spacing.sm },
+  valor: { fontSize: 13, color: colors.textSecondary, marginTop: spacing.sm },
+  acciones: { marginTop: spacing.md },
 });
 
 export default JerseyCard;
